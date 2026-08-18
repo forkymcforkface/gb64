@@ -19,8 +19,8 @@
 
 #define	DYNAMIC_SEGMENT		3
 
-#define	SCREEN_HT	480
-#define	SCREEN_WD	640
+#define	MAX_SCREEN_HT 480
+#define	MAX_SCREEN_WD 640
 
 /* this stack size is in bytes, and is a lot larger
  * than this program needs.

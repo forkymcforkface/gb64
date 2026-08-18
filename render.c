@@ -6,6 +6,7 @@
 #include "tex/textures.h"
 #include "src/sprite.h"
 #include "src/spritefont.h"
+#include "src/gameboy.h"
 
 /*
  * Task header.
@@ -38,6 +39,73 @@ int		draw_buffer=0;	/* frame buffer being updated (0 or 1) */
 int		fontcol[4];	/* color for shadowed fonts */
 u16* cfb;
 u8 isBlack = 1;
+static int gScreenWidth = MAX_SCREEN_WD;
+static int gScreenHeight = MAX_SCREEN_HT;
+static int gActiveScale = ScreenScale2;
+static void setVideoFeatures()
+{
+    osViSetSpecialFeatures(OS_VI_GAMMA_OFF |
+        OS_VI_GAMMA_DITHER_OFF |
+        OS_VI_DIVOT_OFF |
+        OS_VI_DITHER_FILTER_OFF);
+}
+
+static int getViMode(int progressive)
+{
+    switch (osTvType)
+    {
+        case 0:
+            return progressive ? OS_VI_PAL_LPN1 : OS_VI_PAL_HPF1;
+        case 2:
+            return progressive ? OS_VI_MPAL_LPN1 : OS_VI_MPAL_HPF1;
+        default:
+            return progressive ? OS_VI_NTSC_LPN1 : OS_VI_NTSC_HPF1;
+    }
+}
+
+static void setVideoMode(int scale)
+{
+    int progressive = scale == ScreenScale1;
+
+    gActiveScale = scale;
+    gScreenWidth = progressive ? 320 : MAX_SCREEN_WD;
+    gScreenHeight = progressive ? 240 : MAX_SCREEN_HT;
+    osViSetMode(&osViModeTable[getViMode(progressive)]);
+    setVideoFeatures();
+}
+
+int getScreenWidth()
+{
+    return gScreenWidth;
+}
+
+int getScreenHeight()
+{
+    return gScreenHeight;
+}
+
+void initVideo()
+{
+    setVideoMode(gActiveScale);
+}
+
+void clearColorBuffers()
+{
+    zeroMemory(cfb, sizeof(u16) * BUFFER_COUNT * MAX_SCREEN_WD * MAX_SCREEN_HT);
+}
+
+void setVideoScale(int scale)
+{
+    if (scale == gActiveScale)
+        return;
+    osViBlack(1);
+    setVideoMode(scale);
+    draw_buffer = 0;
+    clearColorBuffers();
+    osViSwapBuffer(getColorBuffer());
+    draw_buffer = 1;
+    isBlack = 1;
+}
 
 void renderDebugLog()
 {
@@ -63,21 +131,19 @@ void renderFrame(int clear)
     */
     gSPSegment(glistp++, 0, 0x0);	/* physical segment */
 
-    gDPSetColorImage(glistp++, G_IM_FMT_RGBA, G_IM_SIZ_16b, SCREEN_WD, OS_K0_TO_PHYSICAL(getColorBuffer()));
+    gDPSetColorImage(glistp++, G_IM_FMT_RGBA, G_IM_SIZ_16b, getScreenWidth(), OS_K0_TO_PHYSICAL(getColorBuffer()));
 
     if (clear)
     {
         gDPSetFillColor(glistp++, GPACK_RGBA5551(1, 1, 1, 1) << 16 | GPACK_RGBA5551(1, 1, 1, 1));
         gDPSetCycleType(glistp++, G_CYC_FILL);
-        gDPFillRectangle(glistp++, 0, 0, SCREEN_WD-1, SCREEN_HT-1);
+        gDPFillRectangle(glistp++, 0, 0, getScreenWidth()-1, getScreenHeight()-1);
     }
-
-    gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WD, SCREEN_HT);
-
     /*
     * Initialize RCP state.
     */
     gSPDisplayList(glistp++, init_dl);
+    gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, getScreenWidth(), getScreenHeight());
 
     gDPPipeSync(glistp++);
     gDPSetCycleType(glistp++, G_CYC_1CYCLE);
@@ -124,12 +190,12 @@ void renderFrame(int clear)
 
 u16* getColorBuffer()
 {
-    return cfb + draw_buffer * (SCREEN_WD * SCREEN_HT);
+    return cfb + draw_buffer * (getScreenWidth() * getScreenHeight());
 }
 
 void* initColorBuffers(void* memoryEnd)
 {
-    cfb = (u16*)memoryEnd - BUFFER_COUNT * SCREEN_WD * SCREEN_HT;
-    zeroMemory(cfb, sizeof(u16) * BUFFER_COUNT * SCREEN_WD * SCREEN_HT);
+    cfb = (u16*)memoryEnd - BUFFER_COUNT * MAX_SCREEN_WD * MAX_SCREEN_HT;
+    clearColorBuffers();
     return cfb;
 }

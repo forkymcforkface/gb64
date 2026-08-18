@@ -56,6 +56,11 @@ extern Dynamic	dynamic;
 
 void renderFrame(int clear);
 u16* getColorBuffer();
+int getScreenWidth();
+int getScreenHeight();
+void initVideo();
+void setVideoScale(int scale);
+void clearColorBuffers();
 void* initColorBuffers(void* memoryEnd);
 
 #endif

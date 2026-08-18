@@ -26,8 +26,8 @@
  * Remember, viewport structures have 2 bits of fraction in them.
  */
 static Vp vp = {
-	SCREEN_WD*2, SCREEN_HT*2, G_MAXZ/2, 0,	/* scale */
-	SCREEN_WD*2, SCREEN_HT*2, G_MAXZ/2, 0,	/* translate */
+	MAX_SCREEN_WD*2, MAX_SCREEN_HT*2, G_MAXZ/2, 0,	/* scale */
+	MAX_SCREEN_WD*2, MAX_SCREEN_HT*2, G_MAXZ/2, 0,	/* translate */
 };
 /*
  * initialize the RCP state
@@ -49,7 +49,6 @@ Gfx init_dl[] = {
      */
     gsDPSetCycleType(G_CYC_1CYCLE),
     gsDPPipelineMode(G_PM_NPRIMITIVE),
-    gsDPSetScissor(G_SC_NON_INTERLACE, 0, 0, SCREEN_WD, SCREEN_HT),
     gsDPSetTextureLOD(G_TL_TILE),
     gsDPSetTextureLUT(G_TT_NONE),
     gsDPSetTextureDetail(G_TD_CLAMP),
@@ -75,7 +74,7 @@ Gfx clearcfb_dl[] = {
     gsDPSetFillColor(GPACK_RGBA5551(64,64,255,1) << 16 | 
 		     GPACK_RGBA5551(64,64,255,1)),
 #endif
-    // gsDPFillRectangle(0, 0, SCREEN_WD-1, SCREEN_HT-1),
+    // gsDPFillRectangle(0, 0, MAX_SCREEN_WD-1, MAX_SCREEN_HT-1),
     gsSPEndDisplayList(),
 };
 

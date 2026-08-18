@@ -6,6 +6,7 @@
 #include "debug_out.h"
 #include "../memory.h"
 #include "gameboy.h"
+#include "../render.h"
 #include "../gfx_extend.h"
 #include "assert.h"
 
@@ -49,10 +50,10 @@ void flushDPCommands() {
     );                                                                      \
     gDPTextureRectangle(                                                    \
         dl,                                                                 \
-        (SCREEN_WD << 1) - (((scale) * GB_SCREEN_W) >> 15),                 \
-        (SCREEN_HT << 1) - (((scale) * (GB_SCREEN_H / 2 - y)) >> 14),       \
-        (SCREEN_WD << 1) + (((scale) * GB_SCREEN_W) >> 15),                 \
-        (SCREEN_HT << 1) - (((scale) * (GB_SCREEN_H / 2 - maxY)) >> 14),    \
+        (getScreenWidth() << 1) - (((scale) * GB_SCREEN_W) >> 15),                 \
+        (getScreenHeight() << 1) - (((scale) * (GB_SCREEN_H / 2 - y)) >> 14),       \
+        (getScreenWidth() << 1) + (((scale) * GB_SCREEN_W) >> 15),                 \
+        (getScreenHeight() << 1) - (((scale) * (GB_SCREEN_H / 2 - maxY)) >> 14),    \
         G_TX_RENDERTILE,                                                    \
         0, 0,                                                               \
         (scaleInv >> 6), (scaleInv >> 6)                                    \
@@ -68,12 +69,14 @@ void applyGrayscalePallete(struct GraphicsState* state) {
 }
 
 static long gScreenScales[ScreenScaleSettingCount] = {
+    0x10000,
     0x20000,
     0x28000,
     0x30000,
 };
 
 static long gInvScreenScales[ScreenScaleSettingCount] = {
+    0x10000,
     0x08000,
     0x06666,
     0x05555,
@@ -86,12 +89,12 @@ void beginScreenDisplayList(struct GameboyGraphicsSettings* settings, void* colo
     gDPPipeSync(gCurrentDP++);
     gDPTileSync(gCurrentDP++);
     gDPLoadSync(gCurrentDP++);
-    gDPSetColorImage(gCurrentDP++, G_IM_FMT_RGBA, G_IM_SIZ_16b, SCREEN_WD, OS_K0_TO_PHYSICAL(colorBuffer));
+    gDPSetColorImage(gCurrentDP++, G_IM_FMT_RGBA, G_IM_SIZ_16b, getScreenWidth(), OS_K0_TO_PHYSICAL(colorBuffer));
     gDPPipeSync(gCurrentDP++);
-    gDPSetScissor(gCurrentDP++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WD, SCREEN_HT);
+    gDPSetScissor(gCurrentDP++, G_SC_NON_INTERLACE, 0, 0, getScreenWidth(), getScreenHeight());
     gDPSetFillColor(gCurrentDP++, GPACK_RGBA5551(1, 1, 1, 1) << 16 | GPACK_RGBA5551(1, 1, 1, 1));
     gDPSetOtherMode(gCurrentDP++, 0x300000, 0);
-    gDPFillRectangle(gCurrentDP++, 0, 0, SCREEN_WD-1, SCREEN_HT-1);
+    gDPFillRectangle(gCurrentDP++, 0, 0, getScreenWidth()-1, getScreenHeight()-1);
 
     gDPPipeSync(gCurrentDP++);
 
@@ -104,8 +107,8 @@ void beginScreenDisplayList(struct GameboyGraphicsSettings* settings, void* colo
     otherModes.tlut_type = 0; // RGBA 16
     otherModes.sample_type = settings->smooth ? 1 : 0;
 
-    otherModes.bi_lerp_0 = 1;
-    otherModes.bi_lerp_1 = 1;
+    otherModes.bi_lerp_0 = settings->smooth;
+    otherModes.bi_lerp_1 = settings->smooth;
 
     otherModes.m1a0 = 0;
     otherModes.m1a1 = 0;

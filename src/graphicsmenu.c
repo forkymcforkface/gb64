@@ -1,6 +1,7 @@
 
 #include "graphicsmenu.h"
 #include "../render.h"
+#include "../render.h"
 #include "gameboy.h"
 #include "graphics.h"
 #include "debug_out.h"
@@ -8,9 +9,10 @@
 #include "sprite.h"
 
 static char* gScaleLabels[ScreenScaleSettingCount] = {
-    "1",
-    "1.25",
-    "1.5",
+    "1x",
+    "2x",
+    "2.5x",
+    "3x",
 };
 
 static char* gPixelLabels[ScreenScaleSettingCount] = {
@@ -91,6 +93,7 @@ struct MenuItem* graphicsMenuHandleInput(struct MenuItem* menuItem, int buttonsD
     struct GraphicsMenu* graphicsMenu = (struct GraphicsMenu*)menuItem->data;
     if (buttonsDown & INPUT_BUTTON_TO_MASK(gGameboy.settings.inputMapping.openMenu))
     {
+        setVideoScale(gGameboy.settings.graphics.scaleSetting);
         return graphicsMenu->cursor.parentMenu;
     }
 

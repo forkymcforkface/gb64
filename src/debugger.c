@@ -826,7 +826,7 @@ u8 useDebugger(struct CPUState* cpu, struct Memory* memory)
 
     initSprites();
     clearDebugOutput();
-    zeroMemory(cfb, sizeof(u16) * 2 * SCREEN_WD * SCREEN_HT);
+    clearColorBuffers();
 
     return result;
 }

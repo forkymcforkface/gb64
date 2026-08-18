@@ -84,6 +84,7 @@ game(void)
 	// test_malloc();
 
 	initGameboy(&gGameboy, &gGBRom);
+    setVideoScale(gGameboy.settings.graphics.scaleSetting);
 	
     initAudio(&gAudioState, 22500, 30);
 
