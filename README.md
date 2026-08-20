@@ -5,16 +5,22 @@ If you just want to use the emulator go here
 
 ## Build with Docker
 
-Docker is the supported build environment. Supply your own Game Boy or Game
-Boy Color ROM as `data/game.gb`, then run:
+Docker is the supported build environment. Build the standalone emulator with:
 
 ```sh
 docker build -t gb64-build .
+docker run --rm -v "$PWD:/workspace" gb64-build
+```
+
+To bundle a game with the emulator, supply your own Game Boy or Game Boy Color
+ROM as `data/game.gb`, then run:
+
+```sh
 docker run --rm -v "$PWD:/workspace" gb64-build make -j2 FINAL=YES
 ```
 
-PowerShell uses the same commands with `${PWD}` in the volume argument. The
-N64 ROM is written to `bin/gb.z64`.
+PowerShell uses `${PWD}` in place of `$PWD`. Both builds write the N64 ROM to
+`bin/gb.z64`.
 
 ## Build without Docker
 
@@ -23,5 +29,7 @@ Install CrashOverride95's Modern SDK, RGBDS 0.5.2, and `rsp2dwarf`. Set
 and set `N64_LIBGCCDIR` and `RSP2DWARF` to their installed paths. Then run:
 
 ```sh
-make -j2 FINAL=YES
+make -j2 FINAL=YES USE_PLACEHOLDER=1
 ```
+
+Omit `USE_PLACEHOLDER=1` to bundle `data/game.gb` instead.

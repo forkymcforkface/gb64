@@ -1,6 +1,8 @@
 OUTPUT_ARCH (mips)
 
+#ifndef USE_PLACEHOLDER
 #define USE_PLACEHOLDER 0
+#endif
 
 #define BEGIN_SEG(name, addr) \
     _##name##SegmentStart = ADDR(.name); \

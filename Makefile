@@ -16,6 +16,7 @@ include $(ROOT)/usr/include/make/PRdefs
 WARNING_FLAGS = -Werror=implicit-function-declaration
 
 RSP2DWARF ?= /home/james/go/src/github.com/lambertjamesd/rsp2dwarf/rsp2dwarf
+USE_PLACEHOLDER ?= 0
 
 # INCLUDE_DEBUGGER = TRUE
 
@@ -111,7 +112,13 @@ CODEFILES   =	boot.c game.c controller.c dram_stack.c gfxinit.c \
        $(DEBUG_FILES)                        \
        $(COMPSOURCE)
 
-S_FILES = asm/cpu.s asm/entry.s asm/rom_header.s asm/data.s asm/data_placeholder.s
+S_FILES = asm/cpu.s asm/entry.s asm/rom_header.s
+
+ifeq ($(USE_PLACEHOLDER), 1)
+S_FILES += asm/data_placeholder.s
+else
+S_FILES += asm/data.s
+endif
 
 CODEOBJECTS = $(patsubst %.c, build/%.o, $(CODEFILES)) build/asm/cpu.o
 
@@ -123,7 +130,7 @@ OBJECTS =	$(CODESEGMENT) $(ASMOBJECTS) $(BOOT_OBJ) data/cgb_bios_placeholder.bin
 
 build/asm/data.o build/asm/data_placeholder.o: data/cgb_bios_placeholder.bin data/dmg_boot_placeholder.bin
 
-LCDEFS +=	$(HW_FLAGS)
+LCDEFS +=	-DUSE_PLACEHOLDER=$(USE_PLACEHOLDER) $(HW_FLAGS)
 LCINCS =	-I. -I/usr/include/n64/PR -I/usr/include/n64 -I/usr/include/n64/nustd
 LCOPTS =	-G 0
 LDFLAGS =	-L/usr/lib/n64 $(N64LIB)  -L$(N64_LIBGCCDIR) -lgcc

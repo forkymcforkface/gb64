@@ -39,4 +39,4 @@ RUN mkdir -p /root/go/src/github.com/lambertjamesd && \
 
 WORKDIR /workspace
 
-CMD ["make", "-j2", "FINAL=YES"]
+CMD ["make", "-j2", "FINAL=YES", "USE_PLACEHOLDER=1"]
