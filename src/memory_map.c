@@ -15,9 +15,12 @@ u16 paletteColors[] = {
 
 u32 gGeneratedReads[8 * MEMORY_MAP_SIZE];
 u32 gGeneratedWrites[8 * MEMORY_MAP_SIZE];
+u8 gVRAMDirty[4];
 
 void setFullRomBank(struct Memory* memory, int start, char* addr);
 void setRamMemoryBank(struct Memory* memory, int offset, void* addr);
+void setVRAMMemoryBank(struct Memory* memory, int offset, void* addr, void* dirtyAddr);
+void* generateVRAMWrite(int bank, void* baseAddr, void* dirtyAddr);
 
 void GB_DO_READ_FF();
 void GB_DO_WRITE_FF();
@@ -76,6 +79,30 @@ void* generateDirectWrite(int bank, void* baseAddr)
     osInvalICache(bankRead, 8 * sizeof(u32));
 
     return bankRead;
+}
+
+void* generateVRAMWrite(int bank, void* baseAddr, void* dirtyAddr)
+{
+    baseAddr = (char*)baseAddr - bank * 0x1000;
+
+    u32 loAddr = (u32)baseAddr & 0xFFFF;
+    u32 hiAddr = ((u32)baseAddr >> 16) + ((loAddr & 0x8000) ? 1 : 0);
+    u32 dirtyLoAddr = (u32)dirtyAddr & 0xFFFF;
+    u32 dirtyHiAddr = ((u32)dirtyAddr >> 16) + ((dirtyLoAddr & 0x8000) ? 1 : 0);
+
+    u32* bankWrite = gGeneratedWrites + 8 * bank;
+    u32* bankNoCache = (u32*)K0_TO_K1(bankWrite);
+    bankNoCache[0] = 0x3C010000 | hiAddr;
+    bankNoCache[1] = 0x01810820;
+    bankNoCache[2] = 0xA02D0000 | loAddr;
+    bankNoCache[3] = 0x240E0001;
+    bankNoCache[4] = 0x3C010000 | dirtyHiAddr;
+    bankNoCache[5] = 0x03E00008;
+    bankNoCache[6] = 0xA02E0000 | dirtyLoAddr;
+    bankNoCache[7] = 0;
+    osInvalICache(bankWrite, 8 * sizeof(u32));
+
+    return bankWrite;
 }
 
 // background color? 0xCADC9F
@@ -452,6 +479,14 @@ struct MBCData mbcTypes[] = {
 
 #define MBC_TYPES_LENGTH (sizeof(mbcTypes) / sizeof(mbcTypes[0]))
 
+void markVRAMDirty(void)
+{
+    gVRAMDirty[0] = 1;
+    gVRAMDirty[1] = 1;
+    gVRAMDirty[2] = 1;
+    gVRAMDirty[3] = 1;
+}
+
 void setMemoryBank(struct Memory* memory, int offset, void* addr, void* readCallback, void* writeCallback) 
 {
     memory->memoryMap[offset] = addr;
@@ -477,16 +512,23 @@ void setRamMemoryBank(struct Memory* memory, int offset, void* addr)
     setMemoryBank(memory, offset, addr, generateDirectRead(offset, addr), generateDirectWrite(offset, addr));
 }
 
+void setVRAMMemoryBank(struct Memory* memory, int offset, void* addr, void* dirtyAddr)
+{
+    setMemoryBank(memory, offset, addr, generateDirectRead(offset, addr), generateVRAMWrite(offset, addr, dirtyAddr));
+}
+
 void setVRAMBank(struct Memory* memory, int value)
 {
     int bankOffset = (int)memory->vramBytes;
+    int dirtyOffset = 0;
 
     if (value == 1) {
         bankOffset += MEMORY_MAP_SEGMENT_SIZE * 2;
+        dirtyOffset = 2;
     }
 
-    setRamMemoryBank(memory, 0x8, (void*)(bankOffset + MEMORY_MAP_SEGMENT_SIZE * 0));
-    setRamMemoryBank(memory, 0x9, (void*)(bankOffset + MEMORY_MAP_SEGMENT_SIZE * 1));
+    setVRAMMemoryBank(memory, 0x8, (void*)(bankOffset + MEMORY_MAP_SEGMENT_SIZE * 0), &gVRAMDirty[dirtyOffset + 0]);
+    setVRAMMemoryBank(memory, 0x9, (void*)(bankOffset + MEMORY_MAP_SEGMENT_SIZE * 1), &gVRAMDirty[dirtyOffset + 1]);
 }
 
 void setInternalRamBank(struct Memory* memory, int value)
@@ -562,6 +604,7 @@ void initMemory(struct Memory* memory, struct ROMLayout* rom)
     }
 
     zeroMemory(memory, sizeof(struct Memory));
+    markVRAMDirty();
     memory->mbc = mbc;
     memory->rom = rom;
     memory->cartRam = malloc(RAM_BANK_SIZE * getRAMBankCount(rom));
@@ -594,8 +637,7 @@ void initMemory(struct Memory* memory, struct ROMLayout* rom)
     
     setFullRomBank(memory, 0x4, memoryBank);
     
-    setRamMemoryBank(memory, 0x8, memory->vramBytes + MEMORY_MAP_SEGMENT_SIZE * 0);
-    setRamMemoryBank(memory, 0x9, memory->vramBytes + MEMORY_MAP_SEGMENT_SIZE * 1);
+    setVRAMBank(memory, 0);
 
     setMemoryBank(memory, 0xA, memory->cartRam + MEMORY_MAP_SEGMENT_SIZE * 0, &GB_DO_READ_NOP, &GB_DO_WRITE_NOP);
     setMemoryBank(memory, 0xB, memory->cartRam + MEMORY_MAP_SEGMENT_SIZE * 1, &GB_DO_READ_NOP, &GB_DO_WRITE_NOP);

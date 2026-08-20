@@ -254,7 +254,10 @@ void setMemoryBank(struct Memory* memory, int offset, void* addr, void* readCall
 void* getMemoryBank(struct Memory* memory, int offset);
 void initMemory(struct Memory* memory, struct ROMLayout* rom);
 
+extern u8 gVRAMDirty[4];
+
 void setVRAMBank(struct Memory* memory, int value);
+void markVRAMDirty(void);
 void setInternalRamBank(struct Memory* memory, int value);
 
 void handleMBC3Write(struct Memory* memory, int addr, int value);

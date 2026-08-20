@@ -817,6 +817,13 @@ _GB_DMA_BLOCK_START:
     read_register_direct $at, REG_HDMA4
     or TMP3, TMP3, $at
 
+    srl TMP4, TMP3, 12
+    andi TMP4, TMP4, 0x1
+    read_register_direct $at, REG_VBK
+    andi $at, $at, 0x1
+    sll $at, $at, 1
+    or TMP4, TMP4, $at
+
     addi TMP3, TMP3, 0x10
     andi $at, TMP3, 0xFF
     write_register_direct $at, REG_HDMA4
@@ -847,6 +854,11 @@ _GB_DMA_BLOCK_START:
     sw $at, 8(TMP3)
     lw $at, 12(TMP2)
     sw $at, 12(TMP3)
+
+    la $at, gVRAMDirty
+    add $at, $at, TMP4
+    li TMP4, 1
+    sb TMP4, 0($at)
 
     read_register_direct TMP2, REG_HDMA5
     andi $at, TMP2, 0x7F

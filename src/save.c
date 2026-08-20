@@ -452,6 +452,7 @@ int readGameboyState(struct GameBoy* gameboy, SaveReadCallback readCallback, int
     {
         return -1;
     }
+    markVRAMDirty();
     offset = ALIGN_FLASH_OFFSET(offset + sectionSize);
 
     sectionSize = sizeof(u16) * PALETTE_COUNT;

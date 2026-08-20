@@ -88,6 +88,20 @@ void startPPUFrame(struct Memory* memory, int gbc)
     IO_WRITE(SP_STATUS_REG, SP_CLR_SIG0 | SP_SET_SIG1 | SP_CLR_SIG2);
 }
 
+static void flushVRAM(struct Memory* memory)
+{
+    int index;
+
+    for (index = 0; index < 4; ++index)
+    {
+        if (gVRAMDirty[index])
+        {
+            osWritebackDCache(memory->vramBytes + index * MEMORY_MAP_SEGMENT_SIZE, MEMORY_MAP_SEGMENT_SIZE);
+            gVRAMDirty[index] = 0;
+        }
+    }
+}
+
 void renderPPURow(struct Memory* memory, struct GraphicsState* state)
 {
     gPPUTask.lcdc = READ_REGISTER_DIRECT(memory, REG_LCDC);
@@ -97,7 +111,7 @@ void renderPPURow(struct Memory* memory, struct GraphicsState* state)
     gPPUTask.wy = READ_REGISTER_DIRECT(memory, REG_WY);
     gPPUTask.wx = READ_REGISTER_DIRECT(memory, REG_WX);
     osWritebackDCache(&gPPUTask, sizeof(struct PPUTask));
-    osWritebackDCache(&memory->vram, sizeof(&memory->vram));
+    flushVRAM(memory);
 
     prepareGraphicsPallete(state);
 
