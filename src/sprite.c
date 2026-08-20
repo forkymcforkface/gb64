@@ -1,6 +1,7 @@
 
 #include "sprite.h"
 #include "assert.h"
+#include "../render.h"
 
 #define DL_CHUNK_SIZE       64
 #define SPRITE_GL_LENGTH    2098
@@ -79,6 +80,14 @@ void spriteDraw(int layer, int x, int y, int w, int h, int sx, int sy, int sw, i
 {
     Gfx workingMem[4];
     Gfx* curr = workingMem;
+    int progressive = isVideoProgressive();
+    if (progressive)
+    {
+        x = (x >> 1) + 8;
+        y >>= 1;
+        w >>= 1;
+        h >>= 1;
+    }
 
     gSPTextureRectangle(
         curr++,
@@ -88,8 +97,8 @@ void spriteDraw(int layer, int x, int y, int w, int h, int sx, int sy, int sw, i
         (y + (h << sh)) << 2,
         G_TX_RENDERTILE,
         sx << 5, sy << 5,
-        0x400 >> sw,
-        0x400 >> sh
+        (0x400 << progressive) >> sw,
+        (0x400 << progressive) >> sh
     );
 
     writeDL(layer, workingMem, curr - workingMem);
@@ -99,6 +108,13 @@ void spriteDrawTile(int layer, int x, int y, int w, int h, struct SpriteTile til
 {
     Gfx workingMem[4];
     Gfx* curr = workingMem;
+    if (isVideoProgressive())
+    {
+        x = (x >> 1) + 8;
+        y >>= 1;
+        w >>= 1;
+        h >>= 1;
+    }
 
     gSPTextureRectangle(
         curr++,

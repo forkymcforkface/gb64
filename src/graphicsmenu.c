@@ -8,9 +8,19 @@
 #include "sprite.h"
 
 static char* gScaleLabels[ScreenScaleSettingCount] = {
-    "1",
-    "1.25",
-    "1.5",
+    "1x",
+    "1.5x",
+    "2x",
+    "2.5x",
+    "3x",
+};
+
+static char* gResolutionLabels[ScreenScaleSettingCount] = {
+    "160x144p",
+    "240x216p",
+    "320x288i",
+    "400x360i",
+    "480x432i",
 };
 
 static char* gPixelLabels[ScreenScaleSettingCount] = {
@@ -83,6 +93,7 @@ void graphicsMenuRender(struct MenuItem* menuItem, struct MenuItem* highlightedI
         spriteSetColor(gGBFont.spriteLayer, 255, 255, 255, 255);
         renderText(&gGBFont, "SCREEN", 32, 64, 1);
         renderCursorMenu(&graphicsMenu->cursor, 32, 112, 272);
+        renderText(&gGBFont, gResolutionLabels[gGameboy.settings.graphics.scaleSetting], 32, 344, 1);
     }
 }
 
@@ -109,6 +120,7 @@ struct MenuItem* graphicsMenuHandleInput(struct MenuItem* menuItem, int buttonsD
 void setScaleSetting(struct CursorMenuItem* item, int id, int value)
 {
     gGameboy.settings.graphics.scaleSetting = value;
+    setVideoScale(value);
 }
 
 void setPixelSetting(struct CursorMenuItem* item, int id, int value)

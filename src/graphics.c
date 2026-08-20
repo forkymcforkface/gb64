@@ -6,6 +6,7 @@
 #include "debug_out.h"
 #include "../memory.h"
 #include "gameboy.h"
+#include "../render.h"
 #include "../gfx_extend.h"
 #include "assert.h"
 
@@ -34,7 +35,7 @@ void flushDPCommands() {
     IO_WRITE(DPC_END_REG, OS_K0_TO_PHYSICAL(gCurrentDP));
 }
 
-#define COPY_SCREEN_STRIP(dl, y, maxY, scale, scaleInv)                     \
+#define COPY_SCREEN_STRIP(dl, y, maxY, scale, scaleInv)                    \
     gDPLoadTextureTile(                                                     \
         dl,                                                                 \
         (int)gScreenBuffer + y * GB_SCREEN_W,                        \
@@ -49,10 +50,10 @@ void flushDPCommands() {
     );                                                                      \
     gDPTextureRectangle(                                                    \
         dl,                                                                 \
-        (SCREEN_WD << 1) - (((scale) * GB_SCREEN_W) >> 15),                 \
-        (SCREEN_HT << 1) - (((scale) * (GB_SCREEN_H / 2 - y)) >> 14),       \
-        (SCREEN_WD << 1) + (((scale) * GB_SCREEN_W) >> 15),                 \
-        (SCREEN_HT << 1) - (((scale) * (GB_SCREEN_H / 2 - maxY)) >> 14),    \
+        (gScreenWidth << 1) - (((scale) * GB_SCREEN_W) >> 15),              \
+        (gScreenHeight << 1) - (((scale) * (GB_SCREEN_H / 2 - y)) >> 14),   \
+        (gScreenWidth << 1) + (((scale) * GB_SCREEN_W) >> 15),              \
+        (gScreenHeight << 1) - (((scale) * (GB_SCREEN_H / 2 - maxY)) >> 14),\
         G_TX_RENDERTILE,                                                    \
         0, 0,                                                               \
         (scaleInv >> 6), (scaleInv >> 6)                                    \
@@ -68,12 +69,16 @@ void applyGrayscalePallete(struct GraphicsState* state) {
 }
 
 static long gScreenScales[ScreenScaleSettingCount] = {
+    0x10000,
+    0x18000,
     0x20000,
     0x28000,
     0x30000,
 };
 
 static long gInvScreenScales[ScreenScaleSettingCount] = {
+    0x10000,
+    0x0AAAA,
     0x08000,
     0x06666,
     0x05555,
@@ -86,12 +91,12 @@ void beginScreenDisplayList(struct GameboyGraphicsSettings* settings, void* colo
     gDPPipeSync(gCurrentDP++);
     gDPTileSync(gCurrentDP++);
     gDPLoadSync(gCurrentDP++);
-    gDPSetColorImage(gCurrentDP++, G_IM_FMT_RGBA, G_IM_SIZ_16b, SCREEN_WD, OS_K0_TO_PHYSICAL(colorBuffer));
+    gDPSetColorImage(gCurrentDP++, G_IM_FMT_RGBA, G_IM_SIZ_16b, gScreenWidth, OS_K0_TO_PHYSICAL(colorBuffer));
     gDPPipeSync(gCurrentDP++);
-    gDPSetScissor(gCurrentDP++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WD, SCREEN_HT);
+    gDPSetScissor(gCurrentDP++, G_SC_NON_INTERLACE, 0, 0, gScreenWidth, gScreenHeight);
     gDPSetFillColor(gCurrentDP++, GPACK_RGBA5551(1, 1, 1, 1) << 16 | GPACK_RGBA5551(1, 1, 1, 1));
     gDPSetOtherMode(gCurrentDP++, 0x300000, 0);
-    gDPFillRectangle(gCurrentDP++, 0, 0, SCREEN_WD-1, SCREEN_HT-1);
+    gDPFillRectangle(gCurrentDP++, 0, 0, gScreenWidth - 1, gScreenHeight - 1);
 
     gDPPipeSync(gCurrentDP++);
 
@@ -247,7 +252,6 @@ void rerenderLastFrame(struct GameboyGraphicsSettings* settings, void* colorBuff
     int i;
     u16 palleteWriteIndex = 0;
     u16 lastRenderedRow = 0;
-
     gDPLoadTLUT_pal256(gCurrentDP++, gScreenPalette);
 
     for (i = 0; i < gRenderInformationCount; ++i) {

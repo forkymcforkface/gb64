@@ -53,9 +53,13 @@ typedef struct {
 } Dynamic;
 
 extern Dynamic	dynamic;
+extern int gScreenWidth;
+extern int gScreenHeight;
 
 void renderFrame(int clear);
 u16* getColorBuffer();
+int isVideoProgressive();
+void setVideoScale(int scale);
 void* initColorBuffers(void* memoryEnd);
 
 #endif

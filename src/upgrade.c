@@ -19,6 +19,9 @@ void updateToLatestVersion(struct GameBoy* gameboy)
                 gameboy->settings.compressedSize = 0;
                 gameboy->settings.storedType = getDeprecatedStoredInfoType(gameboy);
                 break;
+            case 2:
+                gameboy->settings.graphics.scaleSetting += ScreenScale2;
+                break;
         }
 
         ++gameboy->settings.version;

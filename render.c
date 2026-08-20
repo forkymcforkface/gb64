@@ -6,6 +6,7 @@
 #include "tex/textures.h"
 #include "src/sprite.h"
 #include "src/spritefont.h"
+#include "src/gameboy.h"
 
 /*
  * Task header.
@@ -38,6 +39,53 @@ int		draw_buffer=0;	/* frame buffer being updated (0 or 1) */
 int		fontcol[4];	/* color for shadowed fonts */
 u16* cfb;
 u8 isBlack = 1;
+int gScreenWidth = SCREEN_WD;
+int gScreenHeight = SCREEN_HT;
+static u8 gVideoProgressive;
+
+int isVideoProgressive()
+{
+    return gVideoProgressive;
+}
+
+void setVideoScale(int scale)
+{
+    int progressive = scale <= ScreenScale1_5;
+    if (progressive == gVideoProgressive)
+    {
+        return;
+    }
+
+    OSIntMask saveMask = osGetIntMask();
+    osSetIntMask(OS_IM_NONE);
+    switch (osTvType)
+    {
+        case 0:
+            osViSetMode(&osViModeTable[progressive ? OS_VI_PAL_LPF1 : OS_VI_PAL_HPF1]);
+            break;
+        case 1:
+            osViSetMode(&osViModeTable[progressive ? OS_VI_NTSC_LPF1 : OS_VI_NTSC_HPF1]);
+            break;
+        case 2:
+            osViSetMode(&osViModeTable[progressive ? OS_VI_MPAL_LPF1 : OS_VI_MPAL_HPF1]);
+            break;
+    }
+    osViSetSpecialFeatures(OS_VI_GAMMA_OFF |
+            OS_VI_GAMMA_DITHER_OFF |
+            OS_VI_DIVOT_OFF |
+            OS_VI_DITHER_FILTER_OFF);
+    osViBlack(1);
+    osSetIntMask(saveMask);
+
+    gVideoProgressive = progressive;
+    gScreenWidth = progressive ? 320 : SCREEN_WD;
+    gScreenHeight = progressive ? 240 : SCREEN_HT;
+    draw_buffer = 0;
+    zeroMemory(cfb, sizeof(u16) * BUFFER_COUNT * SCREEN_WD * SCREEN_HT);
+    osViSwapBuffer(getColorBuffer());
+    draw_buffer = 1;
+    isBlack = 1;
+}
 
 void renderDebugLog()
 {
@@ -63,21 +111,20 @@ void renderFrame(int clear)
     */
     gSPSegment(glistp++, 0, 0x0);	/* physical segment */
 
-    gDPSetColorImage(glistp++, G_IM_FMT_RGBA, G_IM_SIZ_16b, SCREEN_WD, OS_K0_TO_PHYSICAL(getColorBuffer()));
+    gDPSetColorImage(glistp++, G_IM_FMT_RGBA, G_IM_SIZ_16b, gScreenWidth, OS_K0_TO_PHYSICAL(getColorBuffer()));
 
     if (clear)
     {
         gDPSetFillColor(glistp++, GPACK_RGBA5551(1, 1, 1, 1) << 16 | GPACK_RGBA5551(1, 1, 1, 1));
         gDPSetCycleType(glistp++, G_CYC_FILL);
-        gDPFillRectangle(glistp++, 0, 0, SCREEN_WD-1, SCREEN_HT-1);
+        gDPFillRectangle(glistp++, 0, 0, gScreenWidth - 1, gScreenHeight - 1);
     }
-
-    gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WD, SCREEN_HT);
 
     /*
     * Initialize RCP state.
     */
     gSPDisplayList(glistp++, init_dl);
+    gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, gScreenWidth, gScreenHeight);
 
     gDPPipeSync(glistp++);
     gDPSetCycleType(glistp++, G_CYC_1CYCLE);

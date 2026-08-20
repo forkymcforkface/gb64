@@ -83,8 +83,10 @@ struct InputMapping
 enum ScreenScaleSetting
 {
     ScreenScale1,
-    ScreenScale1_25,
     ScreenScale1_5,
+    ScreenScale2,
+    ScreenScale2_5,
+    ScreenScale3,
     ScreenScaleSettingCount,    
 };
 
@@ -98,7 +100,7 @@ struct GameboyGraphicsSettings
 #define GB_SETTINGS_FLAGS_DISABLE_GBC   0x1
 
 #define GB_SETTINGS_HEADER              0x47423634
-#define GB_SETTINGS_CURRENT_VERSION     2
+#define GB_SETTINGS_CURRENT_VERSION     3
 
 enum StoredInfoType
 {

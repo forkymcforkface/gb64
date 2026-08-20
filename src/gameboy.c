@@ -37,7 +37,7 @@ struct GameboySettings gDefaultSettings = {
     {
         0,
         0,
-        ScreenScale1_5,
+        ScreenScale3,
     },
     StoredInfoTypeNone,
     0,
