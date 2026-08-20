@@ -44,8 +44,6 @@
 #include "src/sprite.h"
 #include "tex/textures.h"
 
-#include "debugger/debugger.h"
-
 #define RUN_TESTS 0
 
 extern void test_malloc();
